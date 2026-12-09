@@ -78,6 +78,7 @@ function App() {
   const [category, setCategory] = useState<Category>("All tools");
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const toolOpenerRef = useRef<HTMLElement | null>(null);
   const filteredTools = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return tools.filter((tool) => {
@@ -111,7 +112,7 @@ function App() {
             <h1 id="hero-title">A little less<br /><em>paperwork.</em></h1>
             <p className="hero-description">Tidy up PDFs, turn them around, and get on with your day. The useful tools, without the fuss.</p>
             <div className="hero-actions">
-              <button className="button button-primary" type="button" onClick={() => setActiveTool("merge")}>Merge a few files <ArrowUpRight size={17} /></button>
+              <button className="button button-primary" type="button" onClick={(event) => { toolOpenerRef.current = event.currentTarget; setActiveTool("merge"); }}>Merge a few files <ArrowUpRight size={17} /></button>
               <a className="text-link" href="#tools">Browse all tools <ArrowDown size={15} /></a>
             </div>
             <div className="hero-assurance"><ShieldCheck size={17} /><span>Private by default. Your files stay on this device.</span></div>
@@ -170,7 +171,7 @@ function App() {
                     <div className="card-topline"><span className={`tool-icon ${tool.iconTone}`}><Icon size={21} strokeWidth={1.8} /></span><span className={isReady ? "tool-status ready" : "tool-status"}>{isReady ? "Ready" : "Soon"}</span></div>
                     <h3>{tool.name}</h3>
                     <p>{tool.description}</p>
-                    {isReady ? <button className="card-action" type="button" onClick={() => setActiveTool(tool.id)} aria-label={`Open ${tool.name}`}>Open tool <ArrowUpRight size={15} /></button> : <span className="coming-copy">On the way</span>}
+                    {isReady ? <button className="card-action" type="button" onClick={(event) => { toolOpenerRef.current = event.currentTarget; setActiveTool(tool.id); }} aria-label={`Open ${tool.name}`}>Open tool <ArrowUpRight size={15} /></button> : <span className="coming-copy">On the way</span>}
                   </article>
                 );
               })}
@@ -203,7 +204,7 @@ function App() {
         <span className="footer-note">MADE FOR THE MOMENT YOU NEED IT</span>
       </footer>
 
-      {activeTool && <ToolDialog key={activeTool} toolId={activeTool} onClose={() => setActiveTool(null)} />}
+      {activeTool && <ToolDialog key={activeTool} toolId={activeTool} onClose={() => setActiveTool(null)} returnFocusTarget={toolOpenerRef.current} />}
     </div>
   );
 }
@@ -211,9 +212,10 @@ function App() {
 interface ToolDialogProps {
   toolId: ToolId;
   onClose: () => void;
+  returnFocusTarget: HTMLElement | null;
 }
 
-function ToolDialog({ toolId, onClose }: ToolDialogProps) {
+function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -252,7 +254,6 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
               : "";
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (!busyRef.current) onCloseRef.current();
@@ -283,9 +284,9 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.classList.remove("dialog-open");
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+      if (returnFocusTarget?.isConnected) returnFocusTarget.focus({ preventScroll: true });
     };
-  }, []);
+  }, [returnFocusTarget]);
 
   const addFiles = (incoming: FileList | File[]) => {
     const chosen = Array.from(incoming).filter((file) => isImageTool ? file.type.startsWith("image/") : file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
