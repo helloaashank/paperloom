@@ -42,7 +42,7 @@ const tools: Tool[] = [
   { id: "rotate", name: "Rotate pages", description: "Turn a page or an entire document the right way around.", category: "Organize", status: "Ready", icon: RotateCw, iconTone: "blue" },
   { id: "images-to-pdf", name: "Images to PDF", description: "Gather your JPGs, PNGs and WebP images into one PDF.", category: "Convert", status: "Ready", icon: Image, iconTone: "yellow" },
   { id: "pdf-to-images", name: "PDF to images", description: "Save every page as a crisp PNG, neatly packed in a ZIP.", category: "Convert", status: "Ready", icon: FileImage, iconTone: "lavender" },
-  { id: "compress", name: "Compress PDF", description: "Make a lighter file for sharing and storage.", category: "Coming soon", status: "Coming soon", icon: Minimize2, iconTone: "rose" },
+  { id: "compress", name: "Compress PDF", description: "Rebuild a PDF to trim unused document data.", category: "Organize", status: "Ready", icon: Minimize2, iconTone: "rose" },
 ];
 
 const categories: Category[] = ["All tools", "Organize", "Convert", "Coming soon"];
@@ -239,7 +239,9 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
           ? "Place your images into a tidy, page-sized PDF."
           : toolId === "pdf-to-images"
             ? "Export each page as a PNG image, packed in one ZIP."
-            : "This tool is being prepared for a future Paperloom update.";
+            : toolId === "compress"
+              ? "Rebuild the PDF locally to remove unused document data. Results depend on the file’s contents."
+              : "";
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -302,6 +304,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
       else if (toolId === "rotate") result = await pdfTools.rotatePdf(files[0], pageSelection, angle, update);
       else if (toolId === "images-to-pdf") result = await pdfTools.imagesToPdf(files, update);
       else if (toolId === "pdf-to-images") result = await pdfTools.pdfToImages(files[0], update);
+      else if (toolId === "compress") result = await pdfTools.compressPdf(files[0], update);
       else throw new Error("This tool is not ready yet.");
       setOutput(result);
       setProgress(result.message);
@@ -343,9 +346,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
           <h2 id="dialog-title">{title}</h2>
           <p className="dialog-subtitle" id="dialog-subtitle">{subtitle}</p>
 
-          {toolId === "compress" ? (
-            <div className="coming-panel"><Sparkles size={22} /><strong>We’re giving this one a little more thought.</strong><p>Compression is marked as coming soon in this first Paperloom release.</p></div>
-          ) : (
+          {(
             <>
               <input ref={fileInputRef} className="visually-hidden" type="file" accept={accepts} multiple={isMulti} onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
               <div className={dragging ? "upload-zone is-dragging" : "upload-zone"} onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { if (event.currentTarget === event.target) setDragging(false); }} onDrop={dropFiles}>
@@ -382,7 +383,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
               {progress && <div className={output ? "form-message success-message" : "form-message progress-message"} role="status">{output ? <CheckCircle2 size={17} /> : <span className={busy ? "processing-pulse" : "processing-dot"} />}<span>{progress}</span></div>}
               {output && <button type="button" className="button button-download" onClick={download}><CheckCircle2 size={18} /> Download {output.filename} <ArrowDown size={16} /></button>}
               <button type="button" className="button button-primary process-button" disabled={busy || !files.length || (toolId === "merge" && files.length < 2)} onClick={run}>
-                {busy ? <><span className="button-spinner" /> Working on it…</> : <>{toolId === "merge" ? "Merge PDFs" : toolId === "split" ? "Make page files" : toolId === "rotate" ? "Rotate pages" : toolId === "images-to-pdf" ? "Create PDF" : "Export page images"}<ArrowUpRight size={17} /></>}
+                {busy ? <><span className="button-spinner" /> Working on it…</> : <>{toolId === "merge" ? "Merge PDFs" : toolId === "split" ? "Make page files" : toolId === "rotate" ? "Rotate pages" : toolId === "images-to-pdf" ? "Create PDF" : toolId === "compress" ? "Compress PDF" : "Export page images"}<ArrowUpRight size={17} /></>}
               </button>
               <p className="local-note"><LockKeyhole size={13} /> Processing happens in your browser. No upload, no account.</p>
             </>

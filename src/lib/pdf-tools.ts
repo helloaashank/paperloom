@@ -123,6 +123,32 @@ export async function rotatePdf(
   };
 }
 
+export async function compressPdf(file: File, progress: Progress): Promise<ToolResult> {
+  progress("Reading your PDF on this device…");
+  const source = await loadPdf(file);
+  progress("Rebuilding the document without unused data…");
+  const bytes = await source.save({
+    useObjectStreams: true,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+  });
+  const reduction = file.size - bytes.byteLength;
+  const percent = file.size ? Math.round((reduction / file.size) * 100) : 0;
+  return {
+    blob: pdfBlob(bytes),
+    filename: `${safeStem(file.name)}-compressed.pdf`,
+    message: reduction > 0
+      ? `Reduced ${formatSize(file.size)} to ${formatSize(bytes.byteLength)} (${percent}% smaller).`
+      : `Optimized PDF is ${formatSize(bytes.byteLength)}. This file was already compact, so its size did not decrease.`,
+  };
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {

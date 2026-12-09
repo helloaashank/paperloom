@@ -12,4 +12,5 @@ Paperloom uses a warm-paper editorial utility style: an ink-dark forest green wo
 - [x] **Split and extract pages** — Split a PDF or extract selected pages/page ranges locally, then download the output.
 - [x] **Rotate pages** — Rotate a PDF or selected pages locally and download the result.
 - [x] **Image/PDF conversion** — Convert images to PDF and export PDF pages as images, with local file selection and downloadable results.
+- [x] **PDF compression** — Rebuild a selected PDF in the browser using pdf-lib object streams, remove unused document data, and download an optimized copy with a size comparison. Compression results depend on document contents.
 - [x] **Accessible file-processing flows** — Provide accessible file-selection and processing flows with validation, progress, empty, and error states.
