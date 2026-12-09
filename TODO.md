@@ -14,3 +14,4 @@ Paperloom uses a warm-paper editorial utility style: an ink-dark forest green wo
 - [x] **Image/PDF conversion** — Convert images to PDF and export PDF pages as images, with local file selection and downloadable results.
 - [x] **PDF compression** — Process a selected PDF locally by rendering, downsampling, and JPEG-recompressing every page. Offer smaller (110 DPI), balanced (144 DPI), and sharper (180 DPI) presets, report the actual size change, and disclose that output pages are images without selectable text, links, or form fields.
 - [x] **Accessible file-processing flows** — Provide accessible file-selection and processing flows with validation, progress, empty, and error states.
+- [x] **Astryx-inspired interaction polish** — Keep Paperloom's existing visual identity and layout. Apply selective improvements to interaction smoothness, responsive controls, professional button states and useful action icons without transforming the UI into a different look.

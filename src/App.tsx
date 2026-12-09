@@ -176,7 +176,7 @@ function App() {
               })}
             </div>
           ) : (
-            <div className="empty-results"><Search size={22} /><strong>No tools found</strong><p>Try another word or clear your filters.</p><button type="button" className="text-link" onClick={() => { setQuery(""); setCategory("All tools"); }}>Clear filters</button></div>
+            <div className="empty-results"><Search size={22} /><strong>No tools found</strong><p>Try another word or clear your filters.</p><button type="button" className="text-link" onClick={() => { setQuery(""); setCategory("All tools"); }}><RotateCw size={14} aria-hidden="true" /> Clear filters</button></div>
           )}
         </section>
 
@@ -215,6 +215,10 @@ interface ToolDialogProps {
 
 function ToolDialog({ toolId, onClose }: ToolDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const busyRef = useRef(false);
+  const onCloseRef = useRef(onClose);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [pageSelection, setPageSelection] = useState("all");
@@ -225,6 +229,9 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [output, setOutput] = useState<ToolResult | null>(null);
+
+  busyRef.current = busy;
+  onCloseRef.current = onClose;
 
   const isMulti = toolId === "merge" || toolId === "images-to-pdf";
   const isImageTool = toolId === "images-to-pdf";
@@ -245,16 +252,40 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
               : "";
 
   useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape") {
+        if (!busyRef.current) onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ));
+      if (!focusable.length) {
+        event.preventDefault();
+        dialogRef.current.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialogRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     document.body.classList.add("dialog-open");
+    closeButtonRef.current?.focus();
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.classList.remove("dialog-open");
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [busy, onClose]);
+  }, []);
 
   const addFiles = (incoming: FileList | File[]) => {
     const chosen = Array.from(incoming).filter((file) => isImageTool ? file.type.startsWith("image/") : file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
@@ -337,10 +368,10 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
 
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <section className="tool-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-subtitle">
+      <section ref={dialogRef} className="tool-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-subtitle" tabIndex={-1}>
         <div className="dialog-header">
           <span className="dialog-brand"><BrandMark /><span>paperloom<span className="brand-period">.</span></span></span>
-          <button type="button" className="icon-button" aria-label="Close tool" onClick={onClose} disabled={busy}><X size={20} /></button>
+          <button ref={closeButtonRef} type="button" className="icon-button" aria-label="Close tool" onClick={onClose} disabled={busy}><X size={20} /></button>
         </div>
         <div className="dialog-body">
           <p className="eyebrow">YOUR FILE, YOUR DEVICE</p>
@@ -349,7 +380,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
 
           {(
             <>
-              <input ref={fileInputRef} className="visually-hidden" type="file" accept={accepts} multiple={isMulti} onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
+              <input ref={fileInputRef} className="visually-hidden" type="file" tabIndex={-1} accept={accepts} multiple={isMulti} onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
               <div className={dragging ? "upload-zone is-dragging" : "upload-zone"} onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { if (event.currentTarget === event.target) setDragging(false); }} onDrop={dropFiles}>
                 <span className="upload-icon"><Upload size={21} /></span>
                 <strong>{isMulti ? "Drop your files here" : "Drop a file here"}</strong>
