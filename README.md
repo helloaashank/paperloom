@@ -18,6 +18,6 @@ Create a production bundle with `pnpm build`.
 - **Rotate pages:** rotate the whole document or selected pages by 90°, 180° or 270°.
 - **Images to PDF:** place PNG, JPG and WebP images into a PDF.
 - **PDF to images:** render pages as PNG files in a ZIP.
-- **Compress PDF:** rebuild a PDF locally with object streams, remove unused document data, and download an optimized copy with a size comparison. Results depend on the source PDF; already-compact files may not shrink.
+- **Compress PDF:** render pages locally, downsample them, and recompress as JPEG using smaller (110 DPI), balanced (144 DPI), or sharper (180 DPI) settings. Output pages are images, so selectable text, links, and form fields are removed. If the recompressed result is larger, the original file is returned unchanged.
 
 PDF libraries are loaded only after a processing action is requested. No account, backend, or file-upload endpoint is used.

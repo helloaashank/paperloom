@@ -123,23 +123,79 @@ export async function rotatePdf(
   };
 }
 
-export async function compressPdf(file: File, progress: Progress): Promise<ToolResult> {
-  progress("Reading your PDF on this device…");
-  const source = await loadPdf(file);
-  progress("Rebuilding the document without unused data…");
-  const bytes = await source.save({
-    useObjectStreams: true,
-    addDefaultPage: false,
-    updateFieldAppearances: false,
+export type CompressionPreset = "smaller" | "balanced" | "sharper";
+
+const compressionSettings: Record<CompressionPreset, { dpi: number; jpegQuality: number }> = {
+  smaller: { dpi: 110, jpegQuality: 0.58 },
+  balanced: { dpi: 144, jpegQuality: 0.72 },
+  sharper: { dpi: 180, jpegQuality: 0.84 },
+};
+
+function canvasJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Your browser could not encode this page as JPEG."));
+    }, "image/jpeg", quality);
   });
-  const reduction = file.size - bytes.byteLength;
-  const percent = file.size ? Math.round((reduction / file.size) * 100) : 0;
+}
+
+export async function compressPdf(
+  file: File,
+  progress: Progress,
+  preset: CompressionPreset = "balanced",
+): Promise<ToolResult> {
+  const [{ getDocument, GlobalWorkerOptions }, worker] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+  GlobalWorkerOptions.workerSrc = worker.default;
+  progress("Opening your PDF on this device…");
+  const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const source = await task.promise;
+  const output = await PDFDocument.create();
+  const settings = compressionSettings[preset];
+  try {
+    for (let number = 1; number <= source.numPages; number += 1) {
+      progress(`Downsampling page ${number} of ${source.numPages}…`);
+      const page = await source.getPage(number);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(settings.dpi / 72, 2400 / Math.max(base.width, base.height));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.ceil(viewport.width));
+      canvas.height = Math.max(1, Math.ceil(viewport.height));
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) throw new Error("Your browser could not prepare a page image.");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      const jpeg = new Uint8Array(await (await canvasJpeg(canvas, settings.jpegQuality)).arrayBuffer());
+      const image = await output.embedJpg(jpeg);
+      const outputPage = output.addPage([base.width, base.height]);
+      outputPage.drawImage(image, { x: 0, y: 0, width: base.width, height: base.height });
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Your browser")) throw error;
+    throw new Error("This PDF could not be rendered for compression. Try another unlocked PDF.");
+  } finally {
+    await source.destroy();
+  }
+
+  progress("Saving the compressed PDF…");
+  const bytes = await output.save({ useObjectStreams: true });
+  const reducedBytes = Math.max(0, file.size - bytes.byteLength);
+  const reducedPercent = file.size ? Math.floor((reducedBytes / file.size) * 100) : 0;
+  const blob = reducedBytes > 0 ? pdfBlob(bytes) : new Blob([file], { type: "application/pdf" });
   return {
-    blob: pdfBlob(bytes),
+    blob,
     filename: `${safeStem(file.name)}-compressed.pdf`,
-    message: reduction > 0
-      ? `Reduced ${formatSize(file.size)} to ${formatSize(bytes.byteLength)} (${percent}% smaller).`
-      : `Optimized PDF is ${formatSize(bytes.byteLength)}. This file was already compact, so its size did not decrease.`,
+    message: reducedBytes > 0
+      ? `Reduced ${formatSize(file.size)} to ${formatSize(blob.size)} (${reducedPercent}% smaller). Pages are now images; text is no longer selectable.`
+      : `This file is already smaller than the recompressed copy. Downloading the original unchanged (${formatSize(file.size)}).`,
   };
 }
 

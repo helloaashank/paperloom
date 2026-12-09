@@ -21,7 +21,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import type { ToolResult } from "./lib/pdf-tools";
+import type { CompressionPreset, ToolResult } from "./lib/pdf-tools";
 
 type ToolId = "merge" | "split" | "rotate" | "images-to-pdf" | "pdf-to-images" | "compress";
 type Category = "All tools" | "Organize" | "Convert" | "Coming soon";
@@ -42,7 +42,7 @@ const tools: Tool[] = [
   { id: "rotate", name: "Rotate pages", description: "Turn a page or an entire document the right way around.", category: "Organize", status: "Ready", icon: RotateCw, iconTone: "blue" },
   { id: "images-to-pdf", name: "Images to PDF", description: "Gather your JPGs, PNGs and WebP images into one PDF.", category: "Convert", status: "Ready", icon: Image, iconTone: "yellow" },
   { id: "pdf-to-images", name: "PDF to images", description: "Save every page as a crisp PNG, neatly packed in a ZIP.", category: "Convert", status: "Ready", icon: FileImage, iconTone: "lavender" },
-  { id: "compress", name: "Compress PDF", description: "Rebuild a PDF to trim unused document data.", category: "Organize", status: "Ready", icon: Minimize2, iconTone: "rose" },
+  { id: "compress", name: "Compress PDF", description: "Downsample and recompress pages to shrink image-heavy PDFs.", category: "Organize", status: "Ready", icon: Minimize2, iconTone: "rose" },
 ];
 
 const categories: Category[] = ["All tools", "Organize", "Convert", "Coming soon"];
@@ -219,6 +219,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
   const [dragging, setDragging] = useState(false);
   const [pageSelection, setPageSelection] = useState("all");
   const [angle, setAngle] = useState(90);
+  const [compressionPreset, setCompressionPreset] = useState<CompressionPreset>("balanced");
   const [splitEachPage, setSplitEachPage] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -240,7 +241,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
           : toolId === "pdf-to-images"
             ? "Export each page as a PNG image, packed in one ZIP."
             : toolId === "compress"
-              ? "Rebuild the PDF locally to remove unused document data. Results depend on the file’s contents."
+              ? "Downsample and recompress every page locally. This turns each page into an image."
               : "";
 
   useEffect(() => {
@@ -304,7 +305,7 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
       else if (toolId === "rotate") result = await pdfTools.rotatePdf(files[0], pageSelection, angle, update);
       else if (toolId === "images-to-pdf") result = await pdfTools.imagesToPdf(files, update);
       else if (toolId === "pdf-to-images") result = await pdfTools.pdfToImages(files[0], update);
-      else if (toolId === "compress") result = await pdfTools.compressPdf(files[0], update);
+      else if (toolId === "compress") result = await pdfTools.compressPdf(files[0], update, compressionPreset);
       else throw new Error("This tool is not ready yet.");
       setOutput(result);
       setProgress(result.message);
@@ -372,11 +373,21 @@ function ToolDialog({ toolId, onClose }: ToolDialogProps) {
                 ))}
               </div>}
 
-              {(toolId === "split" || toolId === "rotate") && files.length > 0 && <div className="options-panel">
+              {(toolId === "split" || toolId === "rotate" || toolId === "compress") && files.length > 0 && <div className="options-panel">
+                {toolId === "compress" ? <>
+                  <label className="field-label" htmlFor="compression-quality">Compression level</label>
+                  <select id="compression-quality" className="text-field" value={compressionPreset} onChange={(event) => setCompressionPreset(event.target.value as CompressionPreset)}>
+                    <option value="smaller">Smaller file · 110 DPI</option>
+                    <option value="balanced">Balanced · 144 DPI</option>
+                    <option value="sharper">Sharper pages · 180 DPI</option>
+                  </select>
+                  <p className="field-hint">Compression rasterizes all pages and removes selectable text, links, and form fields. Keep the original if those matter.</p>
+                </> : <>
                 <label className="field-label" htmlFor="page-selection">Pages <span>·</span> <small>1-based</small></label>
                 <input id="page-selection" className="text-field" value={pageSelection} onChange={(event) => setPageSelection(event.target.value)} placeholder="all or 1-3, 5" />
                 <p className="field-hint">Use <code>all</code>, a page like <code>4</code>, or ranges like <code>1-3, 5</code>.</p>
                 {toolId === "split" ? <label className="check-option"><input type="checkbox" checked={splitEachPage} onChange={(event) => setSplitEachPage(event.target.checked)} /><span>Save each selected page as a separate PDF (ZIP)</span></label> : <div className="field-group"><label className="field-label" htmlFor="rotation">Turn pages by</label><select id="rotation" className="text-field" value={angle} onChange={(event) => setAngle(Number(event.target.value))}><option value={90}>90° clockwise</option><option value={180}>180°</option><option value={270}>270° clockwise</option></select></div>}
+                </>}
               </div>}
 
               {error && <div className="form-message error-message" role="alert">{error}</div>}
