@@ -1,4 +1,4 @@
-import { degrees, PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
 export type Progress = (message: string) => void;
 
@@ -100,6 +100,113 @@ export async function extractPages(
     blob: pdfBlob(await extracted.save()),
     filename: `${stem}-selected-pages.pdf`,
     message: `Extracted ${selected.length} ${selected.length === 1 ? "page" : "pages"}.`,
+  };
+}
+
+export async function removePages(file: File, selection: string, progress: Progress): Promise<ToolResult> {
+  const pdf = await loadPdf(file);
+  const selected = parsePageSelection(selection, pdf.getPageCount());
+  if (selected.length === pdf.getPageCount()) throw new Error("Keep at least one page in the PDF.");
+  for (let index = selected.length - 1; index >= 0; index -= 1) {
+    progress(`Removing page ${selected[index] + 1} (${selected.length - index} of ${selected.length})…`);
+    pdf.removePage(selected[index]);
+  }
+  return {
+    blob: pdfBlob(await pdf.save()),
+    filename: `${safeStem(file.name)}-pages-removed.pdf`,
+    message: `Removed ${selected.length} ${selected.length === 1 ? "page" : "pages"}.`,
+  };
+}
+
+function parsePageOrder(value: string, pageCount: number): number[] {
+  const parts = value.trim().split(/[\s,]+/).filter(Boolean);
+  if (!parts.length) throw new Error("Enter the page order, for example 3, 1, 2.");
+  const order: number[] = [];
+  for (const part of parts) {
+    const match = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!match) throw new Error(`“${part}” is not a page or range. Use a sequence like 3, 1, 2.`);
+    const first = Number(match[1]);
+    const last = Number(match[2] ?? match[1]);
+    if (first < 1 || last < first || last > pageCount) {
+      throw new Error(`Page “${part}” is outside this ${pageCount}-page PDF.`);
+    }
+    for (let page = first; page <= last; page += 1) order.push(page - 1);
+  }
+  if (order.length !== pageCount || new Set(order).size !== pageCount) {
+    throw new Error(`Enter every page from 1 to ${pageCount} exactly once.`);
+  }
+  return order;
+}
+
+export async function reorderPages(file: File, orderText: string, progress: Progress): Promise<ToolResult> {
+  const source = await loadPdf(file);
+  const order = parsePageOrder(orderText, source.getPageCount());
+  const output = await PDFDocument.create();
+  const pages = await output.copyPages(source, order);
+  pages.forEach((page, index) => {
+    progress(`Placing page ${order[index] + 1} in position ${index + 1} of ${order.length}…`);
+    output.addPage(page);
+  });
+  return {
+    blob: pdfBlob(await output.save()),
+    filename: `${safeStem(file.name)}-reordered.pdf`,
+    message: `Reordered all ${order.length} pages.`,
+  };
+}
+
+export type PageNumberPosition = "bottom-center" | "bottom-right" | "top-center";
+
+export async function addPageNumbers(
+  file: File,
+  position: PageNumberPosition,
+  progress: Progress,
+): Promise<ToolResult> {
+  const pdf = await loadPdf(file);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const pages = pdf.getPages();
+  pages.forEach((page, index) => {
+    progress(`Numbering page ${index + 1} of ${pages.length}…`);
+    const label = `${index + 1} / ${pages.length}`;
+    const size = 10;
+    const textWidth = font.widthOfTextAtSize(label, size);
+    const { width, height } = page.getSize();
+    const x = position === "bottom-right" ? width - textWidth - 28 : (width - textWidth) / 2;
+    const y = position === "top-center" ? height - 28 : 18;
+    page.drawText(label, { x: Math.max(18, x), y, size, font, color: rgb(0.30, 0.34, 0.30) });
+  });
+  return {
+    blob: pdfBlob(await pdf.save()),
+    filename: `${safeStem(file.name)}-numbered.pdf`,
+    message: `Added page numbers to ${pages.length} ${pages.length === 1 ? "page" : "pages"}.`,
+  };
+}
+
+export async function addTextWatermark(file: File, text: string, progress: Progress): Promise<ToolResult> {
+  const watermark = text.trim();
+  if (!watermark) throw new Error("Enter the text to use as a watermark.");
+  if (watermark.length > 80) throw new Error("Keep watermark text to 80 characters or fewer.");
+  const pdf = await loadPdf(file);
+  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const pages = pdf.getPages();
+  pages.forEach((page, index) => {
+    progress(`Watermarking page ${index + 1} of ${pages.length}…`);
+    const { width, height } = page.getSize();
+    const size = Math.min(46, (width * 0.78) / Math.max(1, font.widthOfTextAtSize(watermark, 1)));
+    const textWidth = font.widthOfTextAtSize(watermark, size);
+    page.drawText(watermark, {
+      x: Math.max(18, (width - textWidth) / 2),
+      y: height * 0.52,
+      size,
+      font,
+      rotate: degrees(-35),
+      opacity: 0.24,
+      color: rgb(0.24, 0.34, 0.28),
+    });
+  });
+  return {
+    blob: pdfBlob(await pdf.save()),
+    filename: `${safeStem(file.name)}-watermarked.pdf`,
+    message: `Added “${watermark}” to ${pages.length} ${pages.length === 1 ? "page" : "pages"}.`,
   };
 }
 
