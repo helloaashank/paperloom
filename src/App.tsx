@@ -160,6 +160,20 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function toolSlug(tool: Tool): string { return tool.name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+
+function ToolLandingPage({ tool }: { tool: Tool }) {
+  const [active, setActive] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    document.title = `${tool.name} | Free Online PDF Tool | Paperloom`;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.setAttribute("content", `Use Paperloom to ${tool.description.charAt(0).toLowerCase()}${tool.description.slice(1)} ${tool.server ? "This tool uploads your file for temporary server processing." : "Your file stays in your browser."}`.slice(0, 158));
+  }, [tool]);
+  const related = tools.filter((item) => item.id !== tool.id && item.category === tool.category && item.status === "Ready").slice(0, 8);
+  return <div className="app-shell"><header className="site-header"><a className="brand" href="/"><BrandMark/><span>paperloom<span className="brand-period">.</span></span></a><nav className="main-nav"><a href="/#tools">All PDF tools</a><a href="/#privacy">Privacy</a></nav></header><main className="tool-landing"><nav className="tool-breadcrumb"><a href="/">Home</a><span>/</span><a href="/#tools">PDF tools</a><span>/</span><span>{tool.name}</span></nav><section className="tool-landing-hero"><p className="eyebrow">{tool.category.toUpperCase()} · PAPERLOOM PDF TOOL</p><h1>{tool.name}<span className="brand-period">.</span></h1><p className="tool-landing-lede">{tool.description} {tool.server ? "This tool uploads your file for temporary server processing." : "Your file stays in your browser."}</p>{tool.status === "Ready" ? <button className="button button-primary" onClick={(event) => { opener.current = event.currentTarget; setActive(true); }}>Use {tool.name} <ArrowUpRight size={16}/></button> : <p>This tool is listed in the catalog and is not available yet.</p>}</section><section className="tool-landing-content"><article><h2>How to {tool.name.toLowerCase()}</h2><ol><li>Choose a PDF from your device{tool.server ? " and review the upload notice" : ""}.</li><li>Set the options for the result you need.</li><li>Run the tool and download the finished file.</li></ol><h2>About this PDF tool</h2><p>{tool.description} Paperloom keeps the workflow simple: select your document, make the requested change, and save the result. No account is required.</p><h2>Privacy and processing</h2><p>{tool.server ? "This tool sends the selected file to Paperloom's server for temporary processing. Do not upload confidential documents unless you are comfortable with server processing." : "This tool runs in your browser. Your PDF is not uploaded to Paperloom for this operation."}</p><h2>Frequently asked questions</h2><details><summary>Is this tool free?</summary><p>Paperloom currently offers this tool without an account. Usage limits may apply to server-processed files.</p></details><details><summary>Are my PDF files stored?</summary><p>{tool.server ? "Files are used for temporary processing and removed when the request ends." : "The file stays in your browser for this operation."}</p></details></article><aside><h2>More PDF tools</h2><ul>{related.map((item) => <li key={item.id}><a href={`/tools/${toolSlug(item)}/`}>{item.name}</a></li>)}</ul><a className="text-link" href="/#tools">Browse every tool</a></aside></section></main><footer className="site-footer"><a className="brand footer-brand" href="/"><BrandMark/><span>paperloom<span className="brand-period">.</span></span></a><p>Thoughtful PDF tools, in good hands.</p></footer>{active && <ToolDialog key={tool.id} toolId={tool.id} onClose={() => setActive(false)} returnFocusTarget={opener.current}/>}</div>;
+}
+
 function App() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("All tools");
@@ -174,6 +188,9 @@ function App() {
       return categoryMatch && queryMatch;
     });
   }, [category, query]);
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  const landingTool = tools.find((tool) => currentPath === `/tools/${toolSlug(tool)}`);
+  if (landingTool) return <ToolLandingPage tool={landingTool} />;
 
   return (
     <div className="app-shell">
@@ -256,7 +273,7 @@ function App() {
                 return (
                   <article className={isReady ? "tool-card" : "tool-card is-coming"} key={tool.id} style={{ "--card-index": index } as CSSProperties}>
                     <div className="card-topline"><span className={`tool-icon ${tool.iconTone}`}><Icon size={21} strokeWidth={1.8} /></span><span className={isReady ? "tool-status ready" : "tool-status"}>{isReady ? "Ready" : "Soon"}</span></div>
-                    <h3>{tool.name}</h3>
+                    <h3><a href={`/tools/${toolSlug(tool)}/`}>{tool.name}</a></h3>
                     <p>{tool.description}</p>
                     {isReady ? <button className="card-action" type="button" onClick={(event) => { toolOpenerRef.current = event.currentTarget; setActiveTool(tool.id); }} aria-label={`Open ${tool.name}`}>Open tool <ArrowUpRight size={15} /></button> : <span className="coming-copy">On the way</span>}
                   </article>

@@ -143,6 +143,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .empty-results p { margin: 0; font-size: 12px; }
 .empty-results .text-link { margin-top: 4px; }
 
+.tool-landing { width: min(100% - 96px, 1180px); min-height: 68vh; margin: 0 auto; padding: 34px 0 78px; }
+.tool-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #858c80; font-size: 11px; }
+.tool-breadcrumb a:hover, .tool-landing-content a:hover { color: var(--accent); }
+.tool-landing-hero { max-width: 780px; margin: 58px 0 52px; }
+.tool-landing-hero h1 { margin: 0; color: var(--forest-deep); font-family: Fraunces, Georgia, serif; font-size: clamp(46px, 7vw, 76px); font-weight: 500; letter-spacing: -3px; line-height: 1.04; }
+.tool-landing-lede { max-width: 680px; margin: 18px 0 25px; color: #626a5f; font-size: 16px; line-height: 1.8; }
+.tool-landing-content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, .8fr); gap: 52px; padding-top: 34px; border-top: 1px solid var(--line); }
+.tool-landing-content h2 { margin: 25px 0 10px; color: var(--forest-deep); font-family: Fraunces, Georgia, serif; font-size: 25px; font-weight: 500; }
+.tool-landing-content h2:first-child { margin-top: 0; }
+.tool-landing-content p, .tool-landing-content li { color: #626a5f; font-size: 13px; line-height: 1.8; }
+.tool-landing-content ol { padding-left: 22px; }
+.tool-landing-content aside { align-self: start; padding: 20px; border: 1px solid #e7e4db; border-radius: 11px; background: #fffefa; }
+.tool-landing-content aside h2 { margin-top: 0; font-size: 21px; }
+.tool-landing-content aside ul { padding-left: 18px; }
+.tool-landing-content aside li { margin: 8px 0; }
+.tool-landing-content details { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.tool-landing-content summary { color: var(--forest); cursor: pointer; font-size: 13px; font-weight: 600; }
+.tool-landing-content details p { margin-bottom: 0; }
+.tool-card h3 a:hover { color: var(--accent); }
+
 .privacy-section { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(210px, .52fr); align-items: center; gap: 26px; width: min(100% - 96px, 1180px); margin: 70px auto 90px; padding: 43px 48px; overflow: hidden; border-radius: 16px; background: var(--forest); color: #edf0e8; }
 .privacy-section::after { position: absolute; top: -95px; right: 15%; width: 250px; height: 250px; border: 1px solid rgba(234, 240, 225, .12); border-radius: 50%; box-shadow: 0 0 0 24px rgba(234, 240, 225, .025), 0 0 0 48px rgba(234, 240, 225, .025); content: ''; }
 .privacy-icon { display: grid; width: 55px; height: 55px; border: 1px solid rgba(233, 240, 227, .23); border-radius: 16px; color: #d7a078; place-items: center; }

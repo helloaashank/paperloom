@@ -19,10 +19,12 @@ app.use((_req, res, next) => {
 });
 app.get("/_app/health", (_req, res) => res.status(200).json({ ok: true }));
 app.use("/api", createApiApp());
-app.use(express.static(webRoot, { index: false, maxAge: "1h", fallthrough: true }));
+app.use(express.static(webRoot, { index: "index.html", maxAge: "1h", fallthrough: true }));
 app.use((req, res, next) => {
-  if (req.method === "GET" && req.accepts("html")) {
+  if (req.method === "GET" && req.path === "/" && req.accepts("html")) {
     res.sendFile(path.join(webRoot, "index.html"), (error) => { if (error) next(error); });
+  } else if (req.method === "GET" && req.accepts("html")) {
+    res.status(404).type("html").send("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,follow\"><title>Page not found | Paperloom</title></head><body><main><h1>Page not found</h1><p>The page you requested does not exist.</p><a href=\"/\">Return to Paperloom</a></main></body></html>");
   } else next();
 });
 app.use((error, _req, res, _next) => {

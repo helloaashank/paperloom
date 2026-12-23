@@ -1,1 +1,168 @@
-{"routes":[{"path":"/","title":"Paperloom — PDFs, in good hands"}]}
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "Paperloom — PDFs, in good hands"
+    },
+    {
+      "path": "/tools/merge-pdf/",
+      "title": "Merge PDF | Paperloom"
+    },
+    {
+      "path": "/tools/split-and-extract/",
+      "title": "Split & extract | Paperloom"
+    },
+    {
+      "path": "/tools/smart-split/",
+      "title": "Smart split | Paperloom"
+    },
+    {
+      "path": "/tools/rotate-pages/",
+      "title": "Rotate pages | Paperloom"
+    },
+    {
+      "path": "/tools/remove-pages/",
+      "title": "Remove pages | Paperloom"
+    },
+    {
+      "path": "/tools/reorder-pages/",
+      "title": "Reorder pages | Paperloom"
+    },
+    {
+      "path": "/tools/duplicate-pages/",
+      "title": "Duplicate pages | Paperloom"
+    },
+    {
+      "path": "/tools/add-page-numbers/",
+      "title": "Add page numbers | Paperloom"
+    },
+    {
+      "path": "/tools/add-watermark/",
+      "title": "Add watermark | Paperloom"
+    },
+    {
+      "path": "/tools/images-to-pdf/",
+      "title": "Images to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/scan-to-pdf/",
+      "title": "Scan to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-images/",
+      "title": "PDF to images | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-jpg/",
+      "title": "PDF to JPG | Paperloom"
+    },
+    {
+      "path": "/tools/extract-pdf-text/",
+      "title": "Extract PDF text | Paperloom"
+    },
+    {
+      "path": "/tools/edit-pdf-metadata/",
+      "title": "Edit PDF metadata | Paperloom"
+    },
+    {
+      "path": "/tools/compress-pdf/",
+      "title": "Compress PDF | Paperloom"
+    },
+    {
+      "path": "/tools/office-to-pdf/",
+      "title": "Office to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/word-to-pdf/",
+      "title": "Word to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/powerpoint-to-pdf/",
+      "title": "PowerPoint to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/excel-to-pdf/",
+      "title": "Excel to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-office/",
+      "title": "PDF to Office | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-word/",
+      "title": "PDF to Word | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-word-ocr/",
+      "title": "PDF to Word (OCR) | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-powerpoint/",
+      "title": "PDF to PowerPoint | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-powerpoint-ocr/",
+      "title": "PDF to PowerPoint (OCR) | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-excel/",
+      "title": "PDF to Excel | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-excel-ocr/",
+      "title": "PDF to Excel (OCR) | Paperloom"
+    },
+    {
+      "path": "/tools/ocr-pdf/",
+      "title": "OCR PDF | Paperloom"
+    },
+    {
+      "path": "/tools/ocr-pdf-advanced/",
+      "title": "OCR PDF (Advanced) | Paperloom"
+    },
+    {
+      "path": "/tools/repair-pdf/",
+      "title": "Repair PDF | Paperloom"
+    },
+    {
+      "path": "/tools/web-to-pdf/",
+      "title": "Web to PDF | Paperloom"
+    },
+    {
+      "path": "/tools/edit-pdf/",
+      "title": "Edit PDF | Paperloom"
+    },
+    {
+      "path": "/tools/sign-pdf/",
+      "title": "Sign PDF | Paperloom"
+    },
+    {
+      "path": "/tools/redact-pdf/",
+      "title": "Redact PDF | Paperloom"
+    },
+    {
+      "path": "/tools/compare-pdf/",
+      "title": "Compare PDF | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-forms/",
+      "title": "PDF Forms | Paperloom"
+    },
+    {
+      "path": "/tools/crop-pdf/",
+      "title": "Crop PDF | Paperloom"
+    },
+    {
+      "path": "/tools/unlock-pdf/",
+      "title": "Unlock PDF | Paperloom"
+    },
+    {
+      "path": "/tools/protect-pdf/",
+      "title": "Protect PDF | Paperloom"
+    },
+    {
+      "path": "/tools/pdf-to-markdown/",
+      "title": "PDF to Markdown | Paperloom"
+    }
+  ]
+}
