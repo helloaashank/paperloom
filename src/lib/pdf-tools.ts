@@ -154,6 +154,56 @@ export async function reorderPages(file: File, orderText: string, progress: Prog
   };
 }
 
+export async function duplicatePages(file: File, selection: string, progress: Progress): Promise<ToolResult> {
+  const source = await loadPdf(file);
+  const selected = new Set(parsePageSelection(selection, source.getPageCount()));
+  const output = await PDFDocument.create();
+  for (const index of source.getPageIndices()) {
+    progress(`Copying page ${index + 1} of ${source.getPageCount()}…`);
+    const [original] = await output.copyPages(source, [index]);
+    output.addPage(original);
+    if (selected.has(index)) {
+      const [copy] = await output.copyPages(source, [index]);
+      output.addPage(copy);
+    }
+  }
+  return { blob: pdfBlob(await output.save()), filename: `${safeStem(file.name)}-pages-duplicated.pdf`, message: `Duplicated ${selected.size} ${selected.size === 1 ? "page" : "pages"}.` };
+}
+
+export async function editPdfMetadata(file: File, metadata: { title?: string; author?: string; subject?: string; keywords?: string }, progress: Progress): Promise<ToolResult> {
+  const pdf = await loadPdf(file);
+  const fields = [metadata.title, metadata.author, metadata.subject, metadata.keywords];
+  if (fields.some((value) => (value ?? "").length > 500)) throw new Error("Keep each metadata field to 500 characters or fewer.");
+  progress("Updating document information…");
+  pdf.setTitle((metadata.title ?? "").trim());
+  pdf.setAuthor((metadata.author ?? "").trim());
+  pdf.setSubject((metadata.subject ?? "").trim());
+  pdf.setKeywords((metadata.keywords ?? "").split(",").map((word) => word.trim()).filter(Boolean));
+  return { blob: pdfBlob(await pdf.save()), filename: `${safeStem(file.name)}-metadata.pdf`, message: "Updated PDF title, author, subject and keywords." };
+}
+
+export async function extractPdfText(file: File, progress: Progress): Promise<ToolResult> {
+  const [{ getDocument, GlobalWorkerOptions }, worker] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+  GlobalWorkerOptions.workerSrc = worker.default;
+  const pdf = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages: string[] = [];
+  try {
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      progress(`Extracting text from page ${number} of ${pdf.numPages}…`);
+      const page = await pdf.getPage(number);
+      const content = await page.getTextContent();
+      pages.push(`--- Page ${number} ---\n${content.items.map((item) => "str" in item ? item.str : "").join(" ").trim()}`);
+      page.cleanup();
+    }
+  } finally {
+    await pdf.destroy();
+  }
+  return { blob: new Blob([pages.join("\n\n")], { type: "text/plain;charset=utf-8" }), filename: `${safeStem(file.name)}.txt`, message: `Extracted text from ${pages.length} pages. Scanned pages without a text layer may be blank.` };
+}
+
 export type PageNumberPosition = "bottom-center" | "bottom-right" | "top-center";
 
 export async function addPageNumbers(

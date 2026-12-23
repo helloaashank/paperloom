@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import type { CompressionPreset, PageNumberPosition, ToolResult } from "./lib/pdf-tools";
 
-type ToolId = "merge" | "split" | "smart-split" | "rotate" | "remove-pages" | "reorder-pages" | "organize-pdf" | "page-numbers" | "watermark" | "images-to-pdf" | "scan-to-pdf" | "pdf-to-images" | "pdf-to-jpg" | "compress" | "office-to-pdf" | "word-to-pdf" | "powerpoint-to-pdf" | "excel-to-pdf" | "pdf-to-office" | "pdf-to-word" | "pdf-to-word-ocr" | "pdf-to-powerpoint" | "pdf-to-powerpoint-ocr" | "pdf-to-excel" | "pdf-to-excel-ocr" | "ocr-pdf" | "ocr-pdf-advanced" | "pdf-to-pdfa" | "repair-pdf" | "web-to-pdf" | "edit-pdf" | "sign-pdf" | "redact-pdf" | "smart-redact" | "compare-pdf" | "pdf-forms" | "crop-pdf" | "unlock-pdf" | "protect-pdf" | "pdf-to-markdown" | "ai-summary-standard" | "ai-summary-advanced" | "translate-standard" | "translate-advanced";
+type ToolId = "merge" | "split" | "smart-split" | "rotate" | "remove-pages" | "reorder-pages" | "duplicate-pages" | "organize-pdf" | "page-numbers" | "watermark" | "images-to-pdf" | "scan-to-pdf" | "pdf-to-images" | "pdf-to-jpg" | "pdf-to-text" | "pdf-metadata" | "compress" | "office-to-pdf" | "word-to-pdf" | "powerpoint-to-pdf" | "excel-to-pdf" | "pdf-to-office" | "pdf-to-word" | "pdf-to-word-ocr" | "pdf-to-powerpoint" | "pdf-to-powerpoint-ocr" | "pdf-to-excel" | "pdf-to-excel-ocr" | "ocr-pdf" | "ocr-pdf-advanced" | "pdf-to-pdfa" | "repair-pdf" | "web-to-pdf" | "edit-pdf" | "sign-pdf" | "redact-pdf" | "smart-redact" | "compare-pdf" | "pdf-forms" | "crop-pdf" | "unlock-pdf" | "protect-pdf" | "pdf-to-markdown" | "ai-summary-standard" | "ai-summary-advanced" | "translate-standard" | "translate-advanced";
 type Category = "All tools" | "Organize" | "Convert" | "Edit" | "Security" | "Forms" | "AI" | "Coming soon";
 
 interface Tool {
@@ -48,6 +48,7 @@ const tools: Tool[] = [
   { id: "rotate", name: "Rotate pages", description: "Turn a page or an entire document the right way around.", category: "Organize", status: "Ready", icon: RotateCw, iconTone: "blue" },
   { id: "remove-pages", name: "Remove pages", description: "Take out selected pages and keep the rest in order.", category: "Organize", status: "Ready", icon: Trash2, iconTone: "rose" },
   { id: "reorder-pages", name: "Reorder pages", description: "Arrange every page in the sequence that suits you.", category: "Organize", status: "Ready", icon: ListOrdered, iconTone: "sage" },
+  { id: "duplicate-pages", name: "Duplicate pages", description: "Copy selected pages directly after the original pages.", category: "Organize", status: "Ready", icon: Files, iconTone: "lavender" },
   { id: "organize-pdf", name: "Organize PDF pages", description: "Review, remove and rearrange pages in one place.", category: "Organize", status: "Coming soon", icon: Files, iconTone: "blue" },
   { id: "page-numbers", name: "Add page numbers", description: "Number each page with a choice of simple placements.", category: "Edit", status: "Ready", icon: Hash, iconTone: "blue" },
   { id: "watermark", name: "Add watermark", description: "Mark every page with your own discreet text.", category: "Edit", status: "Ready", icon: Stamp, iconTone: "peach" },
@@ -55,6 +56,8 @@ const tools: Tool[] = [
   { id: "scan-to-pdf", name: "Scan to PDF", description: "Turn camera photos or scanned images into a cleaned-up PDF.", category: "Convert", status: "Ready", icon: Image, iconTone: "sage", server: true },
   { id: "pdf-to-images", name: "PDF to images", description: "Save every page as a crisp PNG, neatly packed in a ZIP.", category: "Convert", status: "Ready", icon: FileImage, iconTone: "lavender" },
   { id: "pdf-to-jpg", name: "PDF to JPG", description: "Export each PDF page as a JPG image ZIP.", category: "Convert", status: "Ready", icon: FileImage, iconTone: "peach", server: true },
+  { id: "pdf-to-text", name: "Extract PDF text", description: "Save selectable text with clear page breaks in a plain-text file.", category: "Convert", status: "Ready", icon: FileText, iconTone: "yellow" },
+  { id: "pdf-metadata", name: "Edit PDF metadata", description: "Set the document title, author, subject and keywords locally.", category: "Edit", status: "Ready", icon: FileText, iconTone: "blue" },
   { id: "compress", name: "Compress PDF", description: "Downsample and recompress pages to shrink image-heavy PDFs.", category: "Organize", status: "Ready", icon: Minimize2, iconTone: "rose" },
   { id: "office-to-pdf", name: "Office to PDF", description: "Convert supported office documents to PDF.", category: "Convert", status: "Ready", icon: FileText, iconTone: "blue", server: true },
   { id: "word-to-pdf", name: "Word to PDF", description: "Convert DOC and DOCX files to PDF.", category: "Convert", status: "Ready", icon: FileText, iconTone: "blue", server: true },
@@ -97,6 +100,7 @@ const toolTitles: Record<ToolId, string> = {
   rotate: "Rotate PDF pages",
   "remove-pages": "Remove PDF pages",
   "reorder-pages": "Reorder PDF pages",
+  "duplicate-pages": "Duplicate PDF pages",
   "organize-pdf": "Organize PDF pages",
   "page-numbers": "Add page numbers",
   watermark: "Add a text watermark",
@@ -104,6 +108,8 @@ const toolTitles: Record<ToolId, string> = {
   "scan-to-pdf": "Scan to PDF",
   "pdf-to-images": "PDF to images",
   "pdf-to-jpg": "PDF to JPG",
+  "pdf-to-text": "Extract text from PDF",
+  "pdf-metadata": "Edit PDF metadata",
   compress: "Compress PDF",
   "office-to-pdf": "Office to PDF",
   "word-to-pdf": "Word to PDF",
@@ -306,6 +312,7 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
   const [dragging, setDragging] = useState(false);
   const [pageSelection, setPageSelection] = useState(toolId === "remove-pages" ? "" : "all");
   const [pageOrder, setPageOrder] = useState("");
+  const [metadata, setMetadata] = useState({ title: "", author: "", subject: "", keywords: "" });
   const [watermarkText, setWatermarkText] = useState("CONFIDENTIAL");
   const [pageNumberPosition, setPageNumberPosition] = useState<PageNumberPosition>("bottom-center");
   const [serverText, setServerText] = useState("");
@@ -493,6 +500,9 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
       else if (toolId === "compress") result = await pdfTools.compressPdf(files[0], update, compressionPreset);
       else if (toolId === "remove-pages") result = await pdfTools.removePages(files[0], pageSelection, update);
       else if (toolId === "reorder-pages") result = await pdfTools.reorderPages(files[0], pageOrder, update);
+      else if (toolId === "duplicate-pages") result = await pdfTools.duplicatePages(files[0], pageSelection, update);
+      else if (toolId === "pdf-to-text") result = await pdfTools.extractPdfText(files[0], update);
+      else if (toolId === "pdf-metadata") result = await pdfTools.editPdfMetadata(files[0], metadata, update);
       else if (toolId === "page-numbers") result = await pdfTools.addPageNumbers(files[0], pageNumberPosition, update);
       else if (toolId === "watermark") result = await pdfTools.addTextWatermark(files[0], watermarkText, update);
       else throw new Error("This tool is not ready yet.");
@@ -564,7 +574,7 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
                 ))}
               </div>}
 
-              {(toolId === "split" || toolId === "rotate" || toolId === "compress" || toolId === "remove-pages" || toolId === "reorder-pages" || toolId === "page-numbers" || toolId === "watermark") && files.length > 0 && <div className="options-panel">
+              {(toolId === "split" || toolId === "rotate" || toolId === "compress" || toolId === "remove-pages" || toolId === "reorder-pages" || toolId === "duplicate-pages" || toolId === "page-numbers" || toolId === "watermark") && files.length > 0 && <div className="options-panel">
                 {toolId === "compress" ? <>
                   <label className="field-label" htmlFor="compression-quality">Compression level</label>
                   <select id="compression-quality" className="text-field" value={compressionPreset} onChange={(event) => setCompressionPreset(event.target.value as CompressionPreset)}>
@@ -588,13 +598,17 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
                   </select>
                   <p className="field-hint">Adds “page / total” on each page.</p>
                 </> : <>
-                <label className="field-label" htmlFor="page-selection">{toolId === "remove-pages" ? "Pages to remove" : "Pages"} <span>·</span> <small>1-based</small></label>
+                <label className="field-label" htmlFor="page-selection">{toolId === "remove-pages" ? "Pages to remove" : toolId === "duplicate-pages" ? "Pages to duplicate" : "Pages"} <span>·</span> <small>1-based</small></label>
                 <input id="page-selection" className="text-field" value={pageSelection} onChange={(event) => setPageSelection(event.target.value)} placeholder={toolId === "remove-pages" ? "1-3, 5" : "all or 1-3, 5"} />
                 <p className="field-hint">Use {toolId === "remove-pages" ? <>a page like <code>4</code> or ranges like <code>1-3, 5</code>. Keep at least one page.</> : <> <code>all</code>, a page like <code>4</code>, or ranges like <code>1-3, 5</code>.</>}</p>
                 {toolId === "split" ? <label className="check-option"><input type="checkbox" checked={splitEachPage} onChange={(event) => setSplitEachPage(event.target.checked)} /><span>Save each selected page as a separate PDF (ZIP)</span></label> : toolId === "rotate" && <div className="field-group"><label className="field-label" htmlFor="rotation">Turn pages by</label><select id="rotation" className="text-field" value={angle} onChange={(event) => setAngle(Number(event.target.value))}><option value={90}>90° clockwise</option><option value={180}>180°</option><option value={270}>270° clockwise</option></select></div>}
                 </>}
               </div>}
 
+              {toolId === "pdf-metadata" && files.length > 0 && <div className="options-panel">
+                <p className="field-hint">Blank fields are cleared. Keywords are comma-separated. Changes stay in your browser.</p>
+                {(["title", "author", "subject", "keywords"] as const).map((field) => <label className="field-group" key={field}><span className="field-label">{field[0].toUpperCase() + field.slice(1)}</span><input className="text-field" maxLength={500} value={metadata[field]} onChange={(event) => setMetadata((current) => ({ ...current, [field]: event.target.value }))} placeholder={`Document ${field}`} /></label>)}
+              </div>}
               {isServerTool && files.length > 0 && <div className="options-panel">
                 {toolId === "pdf-to-office" && <><label className="field-label">Export format</label><select className="text-field" value={pdfOfficeFormat} onChange={e=>setPdfOfficeFormat(e.target.value as typeof pdfOfficeFormat)}><option value="pdf-to-word">Word (.docx)</option><option value="pdf-to-powerpoint">PowerPoint (.pptx)</option><option value="pdf-to-excel">Excel (.xlsx)</option></select></>}
                 {(toolId === "unlock-pdf" || toolId === "protect-pdf") && <><label className="field-label">{toolId === "unlock-pdf" ? "Current PDF password" : "New PDF password"}</label><input className="text-field" type="password" autoComplete="new-password" value={serverPassword} onChange={e=>setServerPassword(e.target.value)} /></>}
@@ -608,7 +622,7 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
               {progress && <div className={output ? "form-message success-message" : "form-message progress-message"} role="status">{output ? <CheckCircle2 size={17} /> : <span className={busy ? "processing-pulse" : "processing-dot"} />}<span>{progress}</span></div>}
               {output && <button type="button" className="button button-download" onClick={download}><CheckCircle2 size={18} /> Download {output.filename} <ArrowDown size={16} /></button>}
               <button type="button" className="button button-primary process-button" disabled={busy || (toolId !== "web-to-pdf" && !files.length) || (toolId === "merge" && files.length < 2) || (toolId === "compare-pdf" && files.length !== 2) || (toolId === "web-to-pdf" && !serverUrl)} onClick={run}>
-                {busy ? <><span className="button-spinner" /> Working on it…</> : <>{isServerTool ? toolId === "pdf-forms" ? formAction === "list" ? "Find form fields" : "Fill form and download" : toolId === "web-to-pdf" ? "Create PDF" : "Process and download" : toolId === "merge" ? "Merge PDFs" : toolId === "split" ? "Make page files" : toolId === "rotate" ? "Rotate pages" : toolId === "remove-pages" ? "Remove pages" : toolId === "reorder-pages" ? "Reorder pages" : toolId === "page-numbers" ? "Add page numbers" : toolId === "watermark" ? "Add watermark" : toolId === "images-to-pdf" ? "Create PDF" : toolId === "compress" ? "Compress PDF" : "Export page images"}<ArrowUpRight size={17} /></>}
+                {busy ? <><span className="button-spinner" /> Working on it…</> : <>{isServerTool ? toolId === "pdf-forms" ? formAction === "list" ? "Find form fields" : "Fill form and download" : toolId === "web-to-pdf" ? "Create PDF" : "Process and download" : toolId === "pdf-to-text" ? "Extract text" : toolId === "pdf-metadata" ? "Save metadata" : toolId === "duplicate-pages" ? "Duplicate pages" : toolId === "merge" ? "Merge PDFs" : toolId === "split" ? "Make page files" : toolId === "rotate" ? "Rotate pages" : toolId === "remove-pages" ? "Remove pages" : toolId === "reorder-pages" ? "Reorder pages" : toolId === "page-numbers" ? "Add page numbers" : toolId === "watermark" ? "Add watermark" : toolId === "images-to-pdf" ? "Create PDF" : toolId === "compress" ? "Compress PDF" : "Export page images"}<ArrowUpRight size={17} /></>}
               </button>
               <p className="local-note"><LockKeyhole size={13} /> {isServerTool ? "Uploaded files are processed temporarily and removed when the request ends." : "Processing happens in your browser. No upload, no account."}</p>
             </>

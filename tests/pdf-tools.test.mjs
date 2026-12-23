@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { PDFDocument } from "pdf-lib";
+import { after, test } from "node:test";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createServer } from "vite";
 
@@ -30,6 +30,8 @@ try {
   source.addPage([100, 160]);
   source.addPage([200, 260]);
   source.addPage([300, 360]);
+  const font = await source.embedFont(StandardFonts.Helvetica);
+  source.getPage(0).drawText("Paperloom local text extraction test", { x: 10, y: 100, font });
   const input = new File([await source.save()], "sample.pdf", { type: "application/pdf" });
 
   test("removes the selected page, preserves order, and refuses an empty PDF", async () => {
@@ -47,6 +49,22 @@ try {
     await assert.rejects(() => tools.reorderPages(input, "1, 2", progress), /every page.*exactly once/i);
     await assert.rejects(() => tools.reorderPages(input, "1, 1, 3", progress), /every page.*exactly once/i);
     await assert.rejects(() => tools.reorderPages(input, "1, 2, 4", progress), /outside this 3-page PDF/);
+  });
+
+  test("duplicates selected pages immediately after each original", async () => {
+    const result = await tools.duplicatePages(input, "2", progress);
+    const output = await PDFDocument.load(await result.blob.arrayBuffer());
+    assert.deepEqual(output.getPages().map((page) => page.getWidth()), [100, 200, 200, 300]);
+    await assert.rejects(() => tools.duplicatePages(input, "5", progress), /outside this 3-page PDF/);
+  });
+
+  test("edits PDF metadata locally and enforces bounded field lengths", async () => {
+    const result = await tools.editPdfMetadata(input, { title: "Project file", author: "Paperloom", subject: "Test", keywords: "one, two" }, progress);
+    const output = await PDFDocument.load(await result.blob.arrayBuffer());
+    assert.equal(output.getTitle(), "Project file");
+    assert.equal(output.getAuthor(), "Paperloom");
+    assert.equal(output.getKeywords(), "one two");
+    await assert.rejects(() => tools.editPdfMetadata(input, { title: "x".repeat(501) }, progress), /500 characters/);
   });
 
   test("adds page numbers on every page at the chosen placement", async () => {
@@ -68,5 +86,5 @@ try {
     await assert.rejects(() => tools.addTextWatermark(input, "  ", progress), /Enter the text/);
   });
 } finally {
-  await vite.close();
+  after(async () => { await vite.close(); });
 }
