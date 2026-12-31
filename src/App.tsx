@@ -190,6 +190,16 @@ function App() {
   }, [category, query]);
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   const landingTool = tools.find((tool) => currentPath === `/tools/${toolSlug(tool)}`);
+  const requestedTool = useMemo(() => new URLSearchParams(window.location.search).get("tool"), []);
+  const requestedMatch = tools.find((tool) => tool.id === requestedTool && tool.status === "Ready");
+  useEffect(() => {
+    if (!requestedTool) return;
+    if (requestedMatch) {
+      toolOpenerRef.current = document.querySelector<HTMLElement>(`[data-paperloom-tool="${requestedTool}"]`);
+      setActiveTool(requestedMatch.id);
+    }
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#tools"}`);
+  }, [requestedTool, requestedMatch]);
   if (landingTool) return <ToolLandingPage tool={landingTool} />;
 
   return (
@@ -483,15 +493,28 @@ function ToolDialog({ toolId, onClose, returnFocusTarget }: ToolDialogProps) {
         if (toolId === "scan-to-pdf") options.grayscale=scanGrayscale;
         if (toolId === "pdf-forms") options = formAction === "list" ? {action:"list"} : {action:"fill",values:formValues};
         form.set("options", JSON.stringify(options));
-        const response = await fetch("/api/process", {method:"POST",body:form});
+        const response = await fetch("/api/jobs", {method:"POST",body:form});
         if (!response.ok) { let message="Server processing failed."; try { message=(await response.json()).error || message; } catch {} throw new Error(message); }
-        if (toolId === "pdf-forms" && formAction === "list") { const data=await response.json(); setFormFields(data.fields || []); setFormValues(Object.fromEntries((data.fields || []).map((f: {name:string,value:string})=>[f.name,f.value]))); setFormAction("fill"); setProgress(data.message || "Form fields loaded."); return; }
-        const blob=await response.blob();
-        const disposition=response.headers.get("content-disposition") || "";
+        let job = await response.json();
+        const deadline = Date.now() + 15 * 60 * 1000;
+        while (job.status === "queued" || job.status === "running") {
+          if (Date.now() > deadline) throw new Error("Processing took too long. Try a smaller file.");
+          setProgress(job.status === "queued" ? "Waiting for a free worker…" : "Processing on Paperloom’s server…");
+          await new Promise((resolve) => window.setTimeout(resolve, 1000));
+          const poll = await fetch(`/api/jobs/${job.id}`, {cache:"no-store"});
+          if (!poll.ok) { let message="Could not check the job status."; try { message=(await poll.json()).error || message; } catch {} throw new Error(message); }
+          job = await poll.json();
+        }
+        if (job.status === "error") throw new Error(job.error || "Server processing failed.");
+        if (toolId === "pdf-forms" && formAction === "list") { const fields = job.fields || []; setFormFields(fields); setFormValues(Object.fromEntries(fields.map((f: {name:string,value:string})=>[f.name,f.value]))); setFormAction("fill"); setProgress(job.message || "Form fields loaded."); return; }
+        const downloadResponse = await fetch(`/api/jobs/${job.id}/result`);
+        if (!downloadResponse.ok) { let message="Could not download the result."; try { message=(await downloadResponse.json()).error || message; } catch {} throw new Error(message); }
+        const blob=await downloadResponse.blob();
+        const disposition=downloadResponse.headers.get("content-disposition") || "";
         const encoded=disposition.match(/filename\*=UTF-8([^;]+)/i)?.[1];
         const plain=disposition.match(/filename="([^"]+)"/i)?.[1];
         const filename=encoded ? decodeURIComponent(encoded) : plain || "paperloom-result";
-        const message=decodeURIComponent(response.headers.get("x-paperloom-message") || "Processing complete.");
+        const message=decodeURIComponent(downloadResponse.headers.get("x-paperloom-message") || job.message || "Processing complete.");
         const result: ToolResult={blob,filename,message}; setOutput(result); setProgress(message);
       } catch (caught) { setError(caught instanceof Error ? caught.message : "Server processing failed."); setProgress(""); }
       finally { setBusy(false); }
