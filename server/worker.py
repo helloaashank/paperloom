@@ -327,13 +327,29 @@ def scan_pdf(files, opts, out):
 def redact(files, opts, out, smart=False):
     pdfs(files); doc=pdf_doc(files[0]); fitz=import_pdf()
     if smart:
+        action=opts.get("action","apply")
+        if action not in ("apply","preview"): fail("Smart redaction action must be 'preview' or 'apply'.")
+        preview=action=="preview"
         patterns=[r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",r"\b(?:\+?\d[\d .()/-]{7,}\d)\b",r"\b(?:\d[ -]*?){13,19}\b"]
-        for page in doc:
+        matches=[]
+        seen=set()
+        for page_index, page in enumerate(doc, 1):
             text=page.get_text()
             for pattern in patterns:
                 for m in re.finditer(pattern,text,re.I):
-                    for r in page.search_for(m.group()): page.add_redact_annot(r,fill=(0,0,0))
-            page.apply_redactions()
+                    for r in page.search_for(m.group()):
+                        key=(page_index, round(r.x0,1), round(r.y0,1), round(r.x1,1), round(r.y1,1))
+                        if key in seen: continue
+                        seen.add(key)
+                        if preview:
+                            if len(matches) >= 500: fail("Smart redaction found more than 500 matches. Use manual redaction for this document.")
+                            matches.append({"page": page_index, "text": m.group()[:200], "rect": [round(r.x0,2), round(r.y0,2), round(r.x1,2), round(r.y1,2)]})
+                        else:
+                            page.add_redact_annot(r,fill=(0,0,0))
+            if not preview: page.apply_redactions()
+        if preview:
+            doc.close()
+            return {"matches": matches, "message": f"Found {len(matches)} possible match(es). Review them before redacting."}
     else:
         items=opts.get("redactions")
         if not isinstance(items,list) or not 1<=len(items)<=1000: fail("redactions must be an array of 1 to 1000 selections.")
@@ -453,7 +469,18 @@ def dispatch(tool, files, opts, out):
     fail("Unsupported document operation.")
 
 
+def capabilities():
+    import importlib.util
+    programs=["libreoffice","ocrmypdf","tesseract","gs","qpdf"]
+    modules={"pymupdf":"fitz","pdf2docx":"pdf2docx","python-pptx":"pptx","openpyxl":"openpyxl","Pillow":"PIL","weasyprint":"weasyprint"}
+    icc=os.environ.get("PAPERLOOM_ICC_PROFILE","")
+    return {"ok":True,"python":sys.version.split()[0],"executables":{name: bool(shutil.which(name)) for name in programs},"modules":{name: importlib.util.find_spec(mod) is not None for name,mod in modules.items()},"iccProfile":bool(icc and os.path.isfile(icc))}
+
+
 def main():
+    if "--check" in sys.argv[1:]:
+        sys.stdout.write(json.dumps(capabilities(),separators=(",",":"))+"\n")
+        return
     try:
         raw=sys.stdin.buffer.read(MAX_TOTAL+1024*1024+1)
         if len(raw)>MAX_TOTAL+1024*1024: fail("Request JSON exceeds the allowed size.")
