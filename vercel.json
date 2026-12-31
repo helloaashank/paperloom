@@ -9,10 +9,8 @@
     },
     "server": {
       "root": ".",
-      "runtime": "node",
-      "entrypoint": "server/index.mjs",
-      "buildCommand": "echo 'No build step for API service'",
-      "devCommand": "node server/index.mjs"
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [

@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 const root = process.cwd();
-const originInput = process.env.PAPERLOOM_PUBLIC_ORIGIN || "https://paperloom-eta.vercel.app";
+const originInput = process.env.PAPERLOOM_PUBLIC_ORIGIN || "https://lovemypdf.vercel.app";
 const originUrl = new URL(originInput);
 if (originUrl.protocol !== "https:" || originUrl.username || originUrl.password || originUrl.pathname !== "/" || originUrl.search || originUrl.hash) {
   throw new Error("PAPERLOOM_PUBLIC_ORIGIN must be an HTTPS origin only.");
